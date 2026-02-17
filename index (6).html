@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Автомобили — бэкенд + фронтенд (расширенный список)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 0 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .note {
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            padding: 10px;
+            margin: 20px 0;
+            font-size: 0.9em;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .list-section, .detail-section {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex: 1 1 350px;
+        }
+        .list-section h2, .detail-section h2 {
+            margin-top: 0;
+            color: #007bff;
+            font-size: 1.2em;
+        }
+        .car-list {
+            list-style: none;
+            padding: 0;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .car-list li {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 1px solid #dee2e6;
+        }
+        .car-list li:hover {
+            background: #e2e6ea;
+        }
+        .car-detail {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        .car-detail p {
+            margin: 8px 0;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-bottom: 15px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+        .error {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚗 Автомобили: расширенный список (20 машин)</h1>
+    <div class="note">
+        <strong>Архитектура:</strong> бэкенд (симулирован через перехват fetch) + фронтенд (веб-интерфейс).<br>
+        Общение через HTTP/2 (концептуально).<br>
+        <strong>Интеграция модулей:</strong> модуль списка (CarList) и модуль деталей (CarDetail) обмениваются данными — при клике на автомобиль список передаёт ID в детальный модуль.<br>
+        <strong>Изменение:</strong> теперь в базе 20 различных автомобилей.
+    </div>
+
+    <div class="container">
+        <div class="list-section">
+            <h2>Список автомобилей</h2>
+            <button class="btn" id="loadListBtn">Загрузить список</button>
+            <ul class="car-list" id="carList"></ul>
+        </div>
+        <div class="detail-section">
+            <h2>Детальная информация</h2>
+            <div class="car-detail" id="carDetail">
+                <p class="loading">Выберите автомобиль из списка</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // --- Расширенный список автомобилей (20 записей) ---
+            const carsData = [
+                { id: 1, make: 'Toyota', model: 'Camry', year: 2022, color: 'Серебристый', engine: '2.5L', price: 28000 },
+                { id: 2, make: 'Honda', model: 'Accord', year: 2021, color: 'Чёрный', engine: '1.5L Turbo', price: 26500 },
+                { id: 3, make: 'BMW', model: 'X5', year: 2023, color: 'Белый', engine: '3.0L', price: 62000 },
+                { id: 4, make: 'Audi', model: 'A4', year: 2022, color: 'Синий', engine: '2.0L', price: 39500 },
+                { id: 5, make: 'Mercedes', model: 'E-Class', year: 2023, color: 'Серый', engine: '2.0L Hybrid', price: 58000 },
+                { id: 6, make: 'Ford', model: 'Mustang', year: 2022, color: 'Красный', engine: '5.0L V8', price: 47000 },
+                { id: 7, make: 'Chevrolet', model: 'Camaro', year: 2021, color: 'Жёлтый', engine: '6.2L V8', price: 45000 },
+                { id: 8, make: 'Nissan', model: 'GT-R', year: 2023, color: 'Чёрный', engine: '3.8L V6 Twin-Turbo', price: 113000 },
+                { id: 9, make: 'Hyundai', model: 'Sonata', year: 2022, color: 'Белый', engine: '2.5L', price: 26000 },
+                { id: 10, make: 'Kia', model: 'K5', year: 2021, color: 'Синий', engine: '1.6L Turbo', price: 24500 },
+                { id: 11, make: 'Volkswagen', model: 'Passat', year: 2022, color: 'Серый', engine: '2.0L', price: 29000 },
+                { id: 12, make: 'Volvo', model: 'XC60', year: 2023, color: 'Чёрный', engine: '2.0L Hybrid', price: 52000 },
+                { id: 13, make: 'Mazda', model: 'CX-5', year: 2022, color: 'Красный', engine: '2.5L', price: 30500 },
+                { id: 14, make: 'Subaru', model: 'Outback', year: 2023, color: 'Зелёный', engine: '2.4L Turbo', price: 35000 },
+                { id: 15, make: 'Lexus', model: 'RX 350', year: 2022, color: 'Серебристый', engine: '3.5L V6', price: 48000 },
+                { id: 16, make: 'Infiniti', model: 'Q50', year: 2021, color: 'Белый', engine: '3.0L V6', price: 42000 },
+                { id: 17, make: 'Jeep', model: 'Wrangler', year: 2023, color: 'Оранжевый', engine: '3.6L V6', price: 41000 },
+                { id: 18, make: 'Land Rover', model: 'Range Rover', year: 2023, color: 'Чёрный', engine: '3.0L Hybrid', price: 105000 },
+                { id: 19, make: 'Porsche', model: '911', year: 2022, color: 'Синий', engine: '3.0L Twin-Turbo', price: 120000 },
+                { id: 20, make: 'Tesla', model: 'Model 3', year: 2023, color: 'Белый', engine: 'Электро', price: 55000 }
+            ];
+
+            // --- Переопределение fetch для имитации бэкенд API ---
+            const originalFetch = window.fetch;
+            window.fetch = function(url, options) {
+                if (typeof url === 'string' && url.startsWith('/api/')) {
+                    console.log(`[Бэкенд] Запрос: ${url}`, options);
+                    return new Promise((resolve, reject) => {
+                        setTimeout(() => {
+                            try {
+                                if (url === '/api/cars') {
+                                    const response = new Response(JSON.stringify(carsData), {
+                                        status: 200,
+                                        headers: { 'Content-Type': 'application/json' }
+                                    });
+                                    resolve(response);
+                                }
+                                else if (url.match(/^\/api\/cars\/\d+$/)) {
+                                    const id = parseInt(url.split('/').pop());
+                                    const car = carsData.find(c => c.id === id);
+                                    if (car) {
+                                        const response = new Response(JSON.stringify(car), {
+                                            status: 200,
+                                            headers: { 'Content-Type': 'application/json' }
+                                        });
+                                        resolve(response);
+                                    } else {
+                                        const response = new Response(JSON.stringify({ error: 'Автомобиль не найден' }), {
+                                            status: 404,
+                                            headers: { 'Content-Type': 'application/json' }
+                                        });
+                                        resolve(response);
+                                    }
+                                }
+                                else {
+                                    const response = new Response(JSON.stringify({ error: 'Not found' }), {
+                                        status: 404,
+                                        headers: { 'Content-Type': 'application/json' }
+                                    });
+                                    resolve(response);
+                                }
+                            } catch (e) {
+                                reject(e);
+                            }
+                        }, 500);
+                    });
+                }
+                return originalFetch(url, options);
+            };
+
+            // --- Модуль 1: CarList ---
+            const CarList = (function() {
+                const listElement = document.getElementById('carList');
+
+                function renderList(cars) {
+                    listElement.innerHTML = '';
+                    if (!cars || cars.length === 0) {
+                        listElement.innerHTML = '<li class="loading">Нет данных</li>';
+                        return;
+                    }
+                    cars.forEach(car => {
+                        const li = document.createElement('li');
+                        li.textContent = `${car.make} ${car.model} (${car.year})`;
+                        li.dataset.id = car.id;
+                        li.addEventListener('click', function() {
+                            CarDetail.showDetail(car.id);
+                        });
+                        listElement.appendChild(li);
+                    });
+                }
+
+                function showLoading() {
+                    listElement.innerHTML = '<li class="loading">Загрузка списка...</li>';
+                }
+
+                function showError(msg) {
+                    listElement.innerHTML = `<li class="error">${msg}</li>`;
+                }
+
+                async function loadList() {
+                    showLoading();
+                    try {
+                        const response = await fetch('/api/cars');
+                        if (!response.ok) {
+                            throw new Error(`Ошибка HTTP: ${response.status}`);
+                        }
+                        const cars = await response.json();
+                        renderList(cars);
+                    } catch (error) {
+                        console.error('Ошибка загрузки списка:', error);
+                        showError('Не удалось загрузить список.');
+                    }
+                }
+
+                return {
+                    loadList
+                };
+            })();
+
+            // --- Модуль 2: CarDetail ---
+            const CarDetail = (function() {
+                const detailContainer = document.getElementById('carDetail');
+
+                function renderDetail(car) {
+                    detailContainer.innerHTML = `
+                        <p><strong>Марка:</strong> ${car.make}</p>
+                        <p><strong>Модель:</strong> ${car.model}</p>
+                        <p><strong>Год:</strong> ${car.year}</p>
+                        <p><strong>Цвет:</strong> ${car.color}</p>
+                        <p><strong>Двигатель:</strong> ${car.engine}</p>
+                        <p><strong>Цена:</strong> $${car.price.toLocaleString()}</p>
+                    `;
+                }
+
+                function showLoading() {
+                    detailContainer.innerHTML = '<p class="loading">Загрузка данных...</p>';
+                }
+
+                function showError(msg) {
+                    detailContainer.innerHTML = `<p class="error">${msg}</p>`;
+                }
+
+                async function showDetail(id) {
+                    if (!id) return;
+                    showLoading();
+                    try {
+                        const response = await fetch(`/api/cars/${id}`);
+                        if (!response.ok) {
+                            if (response.status === 404) {
+                                throw new Error('Автомобиль не найден');
+                            }
+                            throw new Error(`Ошибка HTTP: ${response.status}`);
+                        }
+                        const car = await response.json();
+                        renderDetail(car);
+                    } catch (error) {
+                        console.error('Ошибка загрузки деталей:', error);
+                        showError(error.message);
+                    }
+                }
+
+                return {
+                    showDetail
+                };
+            })();
+
+            document.getElementById('loadListBtn').addEventListener('click', () => {
+                CarList.loadList();
+            });
+        })();
+    </script>
+
+    <div style="margin-top: 30px; font-size: 0.9em; color: #555; border-top: 1px solid #ddd; padding-top: 15px;">
+        <p><strong>Что изменилось:</strong> массив <code>carsData</code> теперь содержит 20 автомобилей (ранее было 5). Добавлены модели Ford, Chevrolet, Nissan, Hyundai, Kia, Volkswagen, Volvo, Mazda, Subaru, Lexus, Infiniti, Jeep, Land Rover, Porsche, Tesla. Список стал более разнообразным.</p>
+    </div>
+</body>
+</html>
